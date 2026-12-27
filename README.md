@@ -39,3 +39,5 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_jEPo40Xka1sXNbcLRg2Ttg_kKVv4LRp
 ```
 
 Never put a service-role/secret key in this app. Officer/admin access requires an active row in `public.user_roles` (see `supabase/README.md`). Signing in alone never grants access.
+
+After officer sign-in, the main **Command Centre** and **Rescue Operations** pages show live citizen requests from Supabase. **Accept request** persists `accepted_at` / `accepted_by`, verifies the request, assigns triage priority and posts a citizen-visible acknowledgement through `resq_flow_accept_request`. Flood, team, shelter, resource and alert figures on other dashboard panels remain clearly labelled simulation data.

@@ -45,6 +45,10 @@ function SOS() {
         <div className="min-w-0"><h1 className="text-2xl font-bold md:text-3xl">Citizen SOS</h1><p className="text-sm text-muted-foreground">Need rescue? Send your location. Help will be coordinated.</p></div>
       </div>
 
+      <div className="rounded-xl border border-high/40 bg-high/10 p-3 text-sm">
+        <strong>Simulation only.</strong> This hub page stores SOS entries in this browser&apos;s demo data. Citizen requests submitted from the ResQ-Flow web app arrive in <a href="/" className="font-semibold text-primary underline">Command Centre</a> and <a href="/rescue" className="font-semibold text-primary underline">Rescue Operations</a>.
+      </div>
+
       <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3">
         <div className="flex min-w-0 items-center gap-2 text-sm"><WifiOff className={cn("h-4 w-4 shrink-0", s.settings.offline ? "text-high" : "text-muted-foreground")} /><span className="truncate">Offline mode <Tag tone="medium">Simulated</Tag></span></div>
         <Toggle on={s.settings.offline} onChange={(v) => s.setSettings({ offline: v })} label="Offline mode" />

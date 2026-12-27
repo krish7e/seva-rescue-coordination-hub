@@ -1,8 +1,10 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Bell, Building2, ChevronDown, Grid3x3, HandHeart, Home, LifeBuoy, Menu, Package, Search, Settings, ShieldCheck, Siren, Waves, WifiOff, X } from "lucide-react";
+import { Bell, Building2, ChevronDown, Grid3x3, HandHeart, Home, LifeBuoy, LogOut, Menu, Package, RefreshCw, Search, Settings, ShieldCheck, Siren, Waves, WifiOff, X } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useStore } from "@/lib/store";
+import { useLiveRequests } from "@/lib/resq/live";
+import { isOpenRequest, statusTitle } from "@/lib/resq/requests";
 import type { Role } from "@/lib/data";
 
 export const NAV = [
@@ -36,6 +38,8 @@ function Logo() {
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { role, settings } = useStore();
+  const live = useLiveRequests();
+  const openLive = live.rows.filter(isOpenRequest).length;
   const path = useRouterState({ select: (r) => r.location.pathname });
   return (
     <div className="flex h-full flex-col gap-6 bg-sidebar px-3 py-5">
@@ -52,8 +56,9 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         })}
       </nav>
       <div className="mt-auto space-y-2 rounded-xl border border-border bg-card/60 p-3 text-xs">
-        <div className="flex items-center gap-2 font-semibold"><span className={cn("h-2 w-2 rounded-full", settings.offline ? "bg-high" : "bg-success")} />{settings.offline ? "Offline mode (simulated)" : "System online"}</div>
-        <p className="text-muted-foreground">All figures are demo data for training & evaluation.</p>
+        <div className="flex items-center gap-2 font-semibold"><span className={cn("h-2 w-2 rounded-full", settings.offline ? "bg-high" : "bg-success")} />{settings.offline ? "Offline demo mode" : "Supabase live"}</div>
+        <p className="text-muted-foreground">{openLive} open citizen SOS synced from Supabase. Flood, team, shelter and resource figures are simulated.</p>
+        {live.error && <p className="text-high">Sync issue: {live.error}</p>}
       </div>
     </div>
   );
@@ -61,16 +66,24 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
 function GlobalSearch() {
   const { incidents, shelters, cells } = useStore();
+  const live = useLiveRequests();
   const [q, setQ] = useState("");
   const results = useMemo(() => {
     const t = q.trim().toLowerCase();
     if (t.length < 2) return [];
     return [
-      ...incidents.filter((i) => `${i.id} ${i.district} ${i.title}`.toLowerCase().includes(t)).slice(0, 4).map((i) => ({ k: i.id, label: `${i.id} · ${i.title}`, sub: i.district, to: "/rescue" as const, search: { id: i.id } })),
+      ...live.rows.filter((row) => `${row.tracking_code} ${row.landmark ?? ""} ${row.details}`.toLowerCase().includes(t)).slice(0, 4).map((row) => ({
+        k: `live-${row.id}`,
+        label: `${row.tracking_code} · ${row.details.slice(0, 48)}`,
+        sub: `Live SOS · ${statusTitle(row.status)}`,
+        to: "/rescue" as const,
+        search: { id: row.id },
+      })),
+      ...incidents.filter((i) => `${i.id} ${i.district} ${i.title}`.toLowerCase().includes(t)).slice(0, 4).map((i) => ({ k: i.id, label: `${i.id} · ${i.title}`, sub: `${i.district} · demo`, to: "/rescue" as const, search: { id: i.id } })),
       ...shelters.filter((s) => `${s.name} ${s.district}`.toLowerCase().includes(t)).slice(0, 3).map((s) => ({ k: s.id, label: s.name, sub: `Shelter · ${s.district}`, to: "/shelters" as const, search: { id: s.id } })),
       ...cells.filter((c) => c.id.toLowerCase() === t).map((c) => ({ k: c.id, label: `Grid ${c.id}`, sub: `${c.risk} risk`, to: "/risk-grid" as const, search: { cell: c.id } })),
     ];
-  }, [q, incidents, shelters, cells]);
+  }, [q, live.rows, incidents, shelters, cells]);
   return (
     <div className="relative hidden w-full max-w-md md:block">
       <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -91,15 +104,20 @@ function GlobalSearch() {
 
 function TopBar({ onMenu }: { onMenu: () => void }) {
   const { role, setRole, settings, alerts, offlineQueue } = useStore();
+  const live = useLiveRequests();
   const [open, setOpen] = useState(false);
   const unverified = alerts.filter((a) => a.source === "UNVERIFIED").length;
+  const openLive = live.rows.filter(isOpenRequest).length;
   return (
     <header className="sticky top-0 z-[600] flex h-16 items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur md:px-6">
       <button className="lg:hidden" onClick={onMenu} aria-label="Open menu"><Menu className="h-5 w-5" /></button>
       <GlobalSearch />
-      <div className="ml-auto flex items-center gap-2 md:gap-4">
+      <div className="ml-auto flex items-center gap-2 md:gap-3">
         {settings.offline && <span className="hidden items-center gap-1 rounded-md border border-high/50 bg-high/10 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-high sm:flex"><WifiOff className="h-3 w-3" />Offline{offlineQueue.length ? ` · ${offlineQueue.length} queued` : ""}</span>}
-        <span className="rounded-md border border-primary/50 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-primary">Demo data</span>
+        <span className="hidden items-center gap-1.5 rounded-md border border-success/50 bg-success/10 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-success sm:inline-flex"><span className="h-1.5 w-1.5 rounded-full bg-success" />Live SOS · {openLive}</span>
+        <button aria-label="Refresh live requests" title={`Refresh live requests${live.lastLoaded ? ` (last ${live.lastLoaded})` : ""}`} onClick={() => void live.refresh()} disabled={live.loading} className="grid h-9 w-9 place-items-center rounded-lg hover:bg-secondary disabled:opacity-50">
+          <RefreshCw className={cn("h-4 w-4", live.loading && "animate-spin")} />
+        </button>
         <Link to="/updates" className="relative grid h-9 w-9 place-items-center rounded-lg hover:bg-secondary" aria-label="Alerts">
           <Bell className="h-5 w-5" />
           {unverified > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-critical px-1 text-[9px] font-bold">{unverified}</span>}
@@ -108,14 +126,21 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
           <button onClick={() => setOpen(!open)} className="flex items-center gap-2 rounded-lg px-1 py-1 hover:bg-secondary/60">
             <div className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-primary to-info font-bold text-primary-foreground">{settings.name.split(" ").map((w) => w[0]).join("").slice(0, 2)}</div>
             <div className="hidden text-left sm:block">
-              <div className="text-sm font-semibold leading-tight">{settings.name}</div>
-              <div className="text-xs text-muted-foreground">{role}</div>
+              <div className="text-sm font-semibold leading-tight">{role}</div>
+              <div className="max-w-32 truncate text-xs text-muted-foreground">{live.session.user.email}</div>
             </div>
             <ChevronDown className="h-4 w-4 text-muted-foreground" />
           </button>
           {open && (
-            <div className="absolute right-0 top-12 z-[1000] w-56 overflow-hidden rounded-lg border border-border bg-popover p-1 shadow-2xl">
-              <div className="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Switch role view</div>
+            <div className="absolute right-0 top-12 z-[1000] w-64 overflow-hidden rounded-lg border border-border bg-popover p-1 shadow-2xl">
+              <div className="border-b border-border px-3 py-2">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Signed in to Supabase</div>
+                <div className="mt-0.5 truncate text-xs font-medium">{live.session.user.email}</div>
+              </div>
+              <button onClick={() => { setOpen(false); void live.signOut(); }} className="mt-1 flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-critical hover:bg-secondary">
+                <LogOut className="h-4 w-4" />Sign out
+              </button>
+              <div className="mt-1 px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Switch demo role view</div>
               {ROLES.map((r) => (
                 <button key={r} onClick={() => { setRole(r); setOpen(false); }} className={cn("block w-full rounded-md px-3 py-2 text-left text-sm hover:bg-secondary", r === role && "text-primary")}>{r}</button>
               ))}
