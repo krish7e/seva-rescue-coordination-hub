@@ -2,13 +2,14 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResQConnection } from '../components/resq/Connection';
 import { canUseCommandCentre } from '../lib/resq/requests';
-const mocks = vi.hoisted(() => ({ callback: null as null | ((event: string, session: unknown) => void), roles: [] as {role: string; active: boolean}[], requestRead: vi.fn(), logout: vi.fn(), login: vi.fn() }));
+const mocks = vi.hoisted(() => ({ callback: null as null | ((event: string, session: unknown) => void), roles: [] as {role: string; active: boolean}[], requestRead: vi.fn(), logout: vi.fn(), login: vi.fn(), rpc: vi.fn() }));
 vi.mock('../lib/resq/client', () => ({ resqClient: () => ({
   auth: {
     onAuthStateChange: (callback: typeof mocks.callback) => { mocks.callback = callback; return { data: { subscription: { unsubscribe: vi.fn() } } }; },
     signInWithPassword: mocks.login,
     signOut: mocks.logout,
   },
+  rpc: mocks.rpc,
   from: (table: string) => {
     if (table === 'user_roles') return { select: () => ({ eq: () => ({ eq: async () => ({ data: mocks.roles, error: null }) }) }) };
     mocks.requestRead();
@@ -17,7 +18,7 @@ vi.mock('../lib/resq/client', () => ({ resqClient: () => ({
   },
 }) }));
 const session = { user: { id: 'user-1', email:'test@example.com' } };
-beforeEach(() => { mocks.roles=[]; mocks.requestRead.mockClear(); mocks.logout.mockResolvedValue({error:null}); });
+beforeEach(() => { mocks.roles=[]; mocks.requestRead.mockClear(); mocks.logout.mockResolvedValue({error:null}); mocks.rpc.mockReset(); mocks.rpc.mockResolvedValue({data:null,error:null}); });
 describe('ResQ access boundary', () => {
   it('only allows active officer/admin roles', () => {
     expect(canUseCommandCentre([{role:'officer',active:true}])).toBe(true);
@@ -42,5 +43,29 @@ describe('ResQ access boundary', () => {
     fireEvent.click(screen.getByText('Sign out'));
     await waitFor(() => expect(screen.queryByText('Test rescue report')).not.toBeInTheDocument());
     expect(await screen.findByText('Officer sign in')).toBeInTheDocument();
+  });
+  it('keeps the loaded queue when the auth client re-emits the same session', async () => {
+    mocks.roles=[{role:'officer',active:true}];
+    render(<ResQConnection><div>Original demo</div></ResQConnection>);
+    act(() => mocks.callback?.('SIGNED_IN', session));
+    expect(await screen.findByText('Test rescue report')).toBeInTheDocument();
+    act(() => mocks.callback?.('SIGNED_IN', session));
+    expect(screen.getByText('Test rescue report')).toBeInTheDocument();
+    expect(screen.queryByText('Checking access and loading requests…')).not.toBeInTheDocument();
+  });
+  it('sends only changed officer fields to the update RPC', async () => {
+    mocks.roles=[{role:'officer',active:true}];
+    render(<ResQConnection><div>Original demo</div></ResQConnection>);
+    act(() => mocks.callback?.('SIGNED_IN', session));
+    await screen.findByText('Test rescue report');
+    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'verified' } });
+    fireEvent.click(screen.getByText('Save changes'));
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('resq_flow_update_request', {
+      p_request_id: '1',
+      p_status: 'verified',
+      p_verification: null,
+      p_operational_priority: null,
+      p_priority_cleared: false,
+    }));
   });
 });
