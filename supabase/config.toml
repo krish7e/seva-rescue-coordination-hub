@@ -13,7 +13,7 @@ max_rows = 1000
 
 [storage]
 enabled = true
-file_size_limit = "5MiB"
+file_size_limit = "50MiB"
 
 [auth]
 enabled = true
