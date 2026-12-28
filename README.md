@@ -5,7 +5,9 @@ Use exactly the ui/ux design and features of the images
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://seva-rescue-coordination-hub.lovable.app
+**Live app**: https://seva-rescue-coordination-hub.vercel.app
+
+Deployments run on Vercel, linked to `main` in this repository. Add the browser-safe `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` environment variables in Vercel (the app also falls back to the shared project values below).
 
 ## Build with Lovable
 

@@ -17,8 +17,10 @@ file_size_limit = "5MiB"
 
 [auth]
 enabled = true
-site_url = "http://localhost:5173"
+site_url = "https://resq-flow-app.vercel.app"
 additional_redirect_urls = [
+  "https://resq-flow-app.vercel.app/**",
+  "https://seva-rescue-coordination-hub.vercel.app/**",
   "http://localhost:5173/**",
   "http://localhost:5174/**",
   "http://localhost:3000/**",
