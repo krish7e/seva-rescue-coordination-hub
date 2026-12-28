@@ -1,6 +1,6 @@
 -- ============================================================================
 -- SEVA / ResQ-Flow shared backend - core schema
--- Project: broeevhjxcwfvmkkvdpk (seva-resq-backend)
+-- Project: neuwcnnfbwhqonmmybhk (seva-ner-platform)
 --
 -- Both repos share this single Supabase project:
 --   * seva-rescue-coordination-hub  -> command centre (officers / admins)
@@ -120,7 +120,7 @@ create index request_attachments_request_idx on public.request_attachments (requ
 -- ---------------------------------------------------------------------------
 -- updated_at helper
 -- ---------------------------------------------------------------------------
-create or replace function public.set_updated_at()
+create or replace function public.resq_flow_set_updated_at()
 returns trigger
 language plpgsql
 set search_path = ''
@@ -133,20 +133,20 @@ $$;
 
 create trigger profiles_set_updated_at
   before update on public.profiles
-  for each row execute function public.set_updated_at();
+  for each row execute function public.resq_flow_set_updated_at();
 
 create trigger user_roles_set_updated_at
   before update on public.user_roles
-  for each row execute function public.set_updated_at();
+  for each row execute function public.resq_flow_set_updated_at();
 
 create trigger requests_set_updated_at
   before update on public.requests
-  for each row execute function public.set_updated_at();
+  for each row execute function public.resq_flow_set_updated_at();
 
 -- ---------------------------------------------------------------------------
 -- Automatically create a profile and default citizen role for every auth user
 -- ---------------------------------------------------------------------------
-create or replace function public.handle_new_user()
+create or replace function public.resq_flow_handle_new_user()
 returns trigger
 language plpgsql
 security definer
@@ -169,15 +169,15 @@ begin
 end;
 $$;
 
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created
+drop trigger if exists resq_flow_on_auth_user_created on auth.users;
+create trigger resq_flow_on_auth_user_created
   after insert on auth.users
-  for each row execute function public.handle_new_user();
+  for each row execute function public.resq_flow_handle_new_user();
 
 -- ---------------------------------------------------------------------------
 -- Role helpers used by RLS policies (security definer avoids recursion)
 -- ---------------------------------------------------------------------------
-create or replace function public.has_active_role(p_roles public.app_role[])
+create or replace function public.resq_flow_has_active_role(p_roles public.app_role[])
 returns boolean
 language sql
 stable
@@ -193,27 +193,27 @@ as $$
   );
 $$;
 
-create or replace function public.is_command_officer()
+create or replace function public.resq_flow_is_command_officer()
 returns boolean
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select public.has_active_role(array['officer', 'admin']::public.app_role[]);
+  select public.resq_flow_has_active_role(array['officer', 'admin']::public.app_role[]);
 $$;
 
-create or replace function public.is_admin()
+create or replace function public.resq_flow_is_admin()
 returns boolean
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select public.has_active_role(array['admin']::public.app_role[]);
+  select public.resq_flow_has_active_role(array['admin']::public.app_role[]);
 $$;
 
-create or replace function public.current_app_role()
+create or replace function public.resq_flow_current_app_role()
 returns public.app_role
 language sql
 stable
@@ -234,7 +234,7 @@ as $$
   limit 1;
 $$;
 
-create or replace function public.owns_request(p_request_id uuid)
+create or replace function public.resq_flow_owns_request(p_request_id uuid)
 returns boolean
 language sql
 stable

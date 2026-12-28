@@ -25,7 +25,7 @@ declare
   v_row public.requests%rowtype;
   v_priority public.request_priority;
 begin
-  if not public.is_command_officer() then
+  if not public.resq_flow_is_command_officer() then
     raise exception 'Officer or admin role required' using errcode = '42501';
   end if;
 

@@ -4,9 +4,9 @@ Both GitHub repositories share this single Supabase project:
 
 | | |
 | --- | --- |
-| Project name | `seva-resq-backend` |
-| Project ref | `broeevhjxcwfvmkkvdpk` |
-| API URL | `https://broeevhjxcwfvmkkvdpk.supabase.co` |
+| Project name | `seva-ner-platform` |
+| Project ref | `neuwcnnfbwhqonmmybhk` |
+| API URL | `https://neuwcnnfbwhqonmmybhk.supabase.co` |
 | Region | `ap-south-1` |
 
 - **`resq-flow-app`** (citizen side): email/password auth, SOS submission via `resq_flow_submit_request`, private photo upload via `resq_flow_reserve_attachment`, tracking own reports and officer updates.
@@ -19,7 +19,7 @@ No secret/service-role key is shipped to either browser app. Both apps use the p
 The migrations live in this folder (`supabase/migrations`) and are the single source of truth for the shared backend.
 
 ```powershell
-npx supabase link --project-ref broeevhjxcwfvmkkvdpk
+npx supabase link --project-ref neuwcnnfbwhqonmmybhk
 npx supabase db push
 ```
 

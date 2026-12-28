@@ -30,14 +30,14 @@ npm run dev
 
 ## Shared Supabase backend
 
-This hub shares the Supabase project `seva-resq-backend` (`broeevhjxcwfvmkkvdpk`, region `ap-south-1`) with `resq-flow-app`.
+This hub shares the Supabase project `seva-ner-platform` (`neuwcnnfbwhqonmmybhk`, region `ap-south-1`) with `resq-flow-app`.
 The canonical schema, RLS policies, RPCs, storage bucket and setup instructions live in [`supabase/README.md`](supabase/README.md).
 
 Browser-safe configuration (copy `.env.example` to `.env.local` to override):
 
 ```sh
-VITE_SUPABASE_URL=https://broeevhjxcwfvmkkvdpk.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_jEPo40Xka1sXNbcLRg2Ttg_kKVv4LRp
+VITE_SUPABASE_URL=https://neuwcnnfbwhqonmmybhk.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_BXD28bTmq9D-hkqmzrJetQ_E5hGC_N7
 ```
 
 Never put a service-role/secret key in this app. Officer/admin access requires an active row in `public.user_roles` (see `supabase/README.md`). Signing in alone never grants access.

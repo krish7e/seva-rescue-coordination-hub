@@ -225,7 +225,7 @@ as $$
 declare
   v_row public.requests%rowtype;
 begin
-  if not public.is_command_officer() then
+  if not public.resq_flow_is_command_officer() then
     raise exception 'Officer or admin role required' using errcode = '42501';
   end if;
 
@@ -295,7 +295,7 @@ declare
   v_id uuid;
   v_msg text := btrim(coalesce(p_message, ''));
 begin
-  if not public.is_command_officer() then
+  if not public.resq_flow_is_command_officer() then
     raise exception 'Officer or admin role required' using errcode = '42501';
   end if;
 

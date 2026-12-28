@@ -5,14 +5,14 @@
 -- ---------------------------------------------------------------------------
 -- Function privileges (do not rely on PUBLIC execute defaults)
 -- ---------------------------------------------------------------------------
-revoke all on function public.set_updated_at() from public, anon, authenticated;
-revoke all on function public.handle_new_user() from public, anon, authenticated;
+revoke all on function public.resq_flow_set_updated_at() from public, anon, authenticated;
+revoke all on function public.resq_flow_handle_new_user() from public, anon, authenticated;
 
-revoke all on function public.has_active_role(public.app_role[]) from public, anon;
-revoke all on function public.is_command_officer() from public, anon;
-revoke all on function public.is_admin() from public, anon;
-revoke all on function public.current_app_role() from public, anon;
-revoke all on function public.owns_request(uuid) from public, anon;
+revoke all on function public.resq_flow_has_active_role(public.app_role[]) from public, anon;
+revoke all on function public.resq_flow_is_command_officer() from public, anon;
+revoke all on function public.resq_flow_is_admin() from public, anon;
+revoke all on function public.resq_flow_current_app_role() from public, anon;
+revoke all on function public.resq_flow_owns_request(uuid) from public, anon;
 revoke all on function public.resq_flow_submit_request(
   text, text[], text, integer, boolean, double precision, double precision,
   text, boolean, text, text, jsonb, uuid
@@ -21,11 +21,11 @@ revoke all on function public.resq_flow_reserve_attachment(uuid, text) from publ
 revoke all on function public.resq_flow_update_request(uuid, text, text, text, boolean) from public, anon;
 revoke all on function public.resq_flow_add_request_update(uuid, text, boolean) from public, anon;
 
-grant execute on function public.has_active_role(public.app_role[]) to authenticated, service_role;
-grant execute on function public.is_command_officer() to authenticated, service_role;
-grant execute on function public.is_admin() to authenticated, service_role;
-grant execute on function public.current_app_role() to authenticated, service_role;
-grant execute on function public.owns_request(uuid) to authenticated, service_role;
+grant execute on function public.resq_flow_has_active_role(public.app_role[]) to authenticated, service_role;
+grant execute on function public.resq_flow_is_command_officer() to authenticated, service_role;
+grant execute on function public.resq_flow_is_admin() to authenticated, service_role;
+grant execute on function public.resq_flow_current_app_role() to authenticated, service_role;
+grant execute on function public.resq_flow_owns_request(uuid) to authenticated, service_role;
 grant execute on function public.resq_flow_submit_request(
   text, text[], text, integer, boolean, double precision, double precision,
   text, boolean, text, text, jsonb, uuid
@@ -72,7 +72,7 @@ alter table public.request_attachments enable row level security;
 drop policy if exists profiles_select on public.profiles;
 create policy profiles_select on public.profiles
   for select to authenticated
-  using (id = auth.uid() or public.is_command_officer());
+  using (id = auth.uid() or public.resq_flow_is_command_officer());
 
 drop policy if exists profiles_update_own on public.profiles;
 create policy profiles_update_own on public.profiles
@@ -84,29 +84,29 @@ create policy profiles_update_own on public.profiles
 drop policy if exists user_roles_select on public.user_roles;
 create policy user_roles_select on public.user_roles
   for select to authenticated
-  using (user_id = auth.uid() or public.is_admin());
+  using (user_id = auth.uid() or public.resq_flow_is_admin());
 
 -- Requests: citizens read only their own; officers/admins read all.
 -- Inserts/updates happen only through the security-definer RPCs below.
 drop policy if exists requests_select on public.requests;
 create policy requests_select on public.requests
   for select to authenticated
-  using (reporter_id = auth.uid() or public.is_command_officer());
+  using (reporter_id = auth.uid() or public.resq_flow_is_command_officer());
 
 -- Request updates: owners see citizen-visible updates; command sees all.
 drop policy if exists request_updates_select on public.request_updates;
 create policy request_updates_select on public.request_updates
   for select to authenticated
   using (
-    public.is_command_officer()
-    or (citizen_visible and public.owns_request(request_id))
+    public.resq_flow_is_command_officer()
+    or (citizen_visible and public.resq_flow_owns_request(request_id))
   );
 
 -- Attachments metadata: owners see their own; command sees all.
 drop policy if exists request_attachments_select on public.request_attachments;
 create policy request_attachments_select on public.request_attachments
   for select to authenticated
-  using (public.owns_request(request_id) or public.is_command_officer());
+  using (public.resq_flow_owns_request(request_id) or public.resq_flow_is_command_officer());
 
 -- ---------------------------------------------------------------------------
 -- Private evidence bucket + object policies
@@ -150,7 +150,7 @@ create policy "resq evidence read own or command"
       from public.request_attachments ra
       join public.requests r on r.id = ra.request_id
       where ra.storage_path = storage.objects.name
-        and (r.reporter_id = auth.uid() or public.is_command_officer())
+        and (r.reporter_id = auth.uid() or public.resq_flow_is_command_officer())
     )
   );
 

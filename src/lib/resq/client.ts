@@ -5,12 +5,12 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 // service-role/secret key here.
 export const RESQ_URL =
   import.meta.env['VITE_SUPABASE_URL'] ||
-  'https://broeevhjxcwfvmkkvdpk.supabase.co';
+  'https://neuwcnnfbwhqonmmybhk.supabase.co';
 
 const RESQ_PUBLISHABLE_KEY =
   import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] ||
   import.meta.env['VITE_SUPABASE_ANON_KEY'] ||
-  'sb_publishable_jEPo40Xka1sXNbcLRg2Ttg_kKVv4LRp';
+  'sb_publishable_BXD28bTmq9D-hkqmzrJetQ_E5hGC_N7';
 
 function isNewSupabaseApiKey(value: string): boolean {
   return value.startsWith('sb_publishable_') || value.startsWith('sb_secret_');
